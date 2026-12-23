@@ -16,8 +16,12 @@ concurrency:
 
 jobs:
   build:
-    name: Test and build
-    runs-on: macos-15-intel
+    name: Test and build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -59,14 +63,14 @@ jobs:
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: Artifacts
+          name: Artifacts-${{ matrix.os }}
           path: build/dist/*
           if-no-files-found: error
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Test-results
+          name: Test-results-${{ matrix.os }}
           path: |
             build/tests/**/test.log
             build/tests/**/results.json
@@ -87,7 +91,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Artifacts
+          name: Artifacts-macos-15-intel
           path: dist
       - name: Attach verified build artifacts
         env:
