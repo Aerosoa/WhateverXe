@@ -122,6 +122,7 @@
   "-wex-tgl-prog-off": [
     "-tglprogoff"
   ],
+  "-wex-panel-first": [],
   "-wex-no-host-rps": [
     "-tglnohostrps"
   ],

@@ -37,12 +37,15 @@ void XE::captureFirmware(IOPCIDevice *pci,const XELP::Profile &profile) {
                 pci->setProperty("TGLASLS",asls,32);
                 publishBytes(pci,"TGLOpRegion",bytes,8192);
                 const auto identity=XELP::VBT::panelEDID(bytes,8192);
+                // Mailbox 5 must be declared and empty; a damaged EDID is not a missing one.
+                const bool assumeFirst=!identity && (XELP::VBT::u32(bytes+0x58)&0x10) &&
+                    !XELP::VBT::u32(bytes+0x1c00) && checkKernelArgument("-wex-panel-first");
                 if(region.address) {
                     auto vbtMemory=IOMemoryDescriptor::withPhysicalAddress(region.address,region.bytes,kIODirectionIn);
                     auto vbtMap=vbtMemory ? vbtMemory->map(kIOMapReadOnly) : nullptr;
                     if(vbtMap && vbtMap->getVirtualAddress() && vbtMap->getLength()>=region.bytes) {
                         const auto data=reinterpret_cast<const void *>(vbtMap->getVirtualAddress());
-                        snapshot=XELP::VBT::parse(data,region.bytes,profile.family,identity);
+                        snapshot=XELP::VBT::parse(data,region.bytes,profile.family,identity,assumeFirst);
                         if(snapshot.valid()){source=2;publishBytes(pci,"TGLVBT",data,snapshot.bytes);}
                         else if(snapshot.status==XELP::VBT::Status::Conflict)source=2;
                     }
@@ -50,7 +53,7 @@ void XE::captureFirmware(IOPCIDevice *pci,const XELP::Profile &profile) {
                     if(vbtMemory)vbtMemory->release();
                 }
                 if(!snapshot.valid()) {
-                    const auto embedded=XELP::VBT::parse(bytes+0x400,region.inlineBytes,profile.family,identity);
+                    const auto embedded=XELP::VBT::parse(bytes+0x400,region.inlineBytes,profile.family,identity,assumeFirst);
                     if(embedded.valid()) {
                         snapshot=embedded;source=1;
                         publishBytes(pci,"TGLVBT",bytes+0x400,snapshot.bytes);

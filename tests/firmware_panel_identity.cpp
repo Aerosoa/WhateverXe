@@ -74,6 +74,11 @@ int main(){
   assert(common.panel.valid && common.panel.type==UINT32_MAX && common.panel.pwmHz==209);
   ambiguous.op[0x1c00]=0;assert(parseInput(ambiguous).panel.valid);
   for(unsigned off:{0U,8U,20U,126U,127U}){auto bad=f;bad.op[0x1c04+off]^=1;assert(!parseInput(bad).panel.valid && parseInput(bad).hdmi(3).hdmi==2);}
+  // The opt-in fallback covers only an absent identity on Display13.
+  {auto none=f;none.op[0x1c00]=0;const auto get=[&](Family family,bool on){return parse(none.vbt.data(),none.vbt.size(),family,panelEDID(none.op.data(),none.op.size()),on).panel;};
+   assert(!get(Family::RaptorLakeP,false).valid && !get(Family::TigerLake,true).valid);
+   const auto q=get(Family::RaptorLakeP,true);assert(q.valid && q.inferred && q.type==0 && q.pwmHz==200);
+   none.vbt[f.options]=4;assert(get(Family::RaptorLakeP,true).type==4 && !get(Family::RaptorLakeP,true).inferred);}
   for(unsigned blocks:{0U,2U,3U}){auto bad=f;bad.op[0x1c00]=blocks;assert(!parseInput(bad).panel.valid);}
   auto bad=f;bad.vbt[f.data+36]=0;assert(!parseInput(bad).panel.valid);
   if(ptr)for(unsigned off:{0U,1U,3U,6U,7U,9U,10U,144U}){bad=f;bad.vbt[f.ptr+off]^=1;assert(!parseInput(bad).panel.valid);}
